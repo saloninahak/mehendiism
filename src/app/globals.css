@@ -212,8 +212,14 @@ html[data-nav="light"] .nav-pill:hover span {
 html[data-door="seen"] .door {
   display: none;
 }
-html.door-active {
-  overflow: hidden;
+/* Desktop: lock the page behind the door. Phones skip this: toggling
+   overflow on <html> makes mobile browsers re-lay out the page (and slide
+   the address bar) at the very moment the leaves swing. The door itself
+   blocks touch scrolling there (touch-action: none). */
+@media (pointer: fine) {
+  html.door-active {
+    overflow: hidden;
+  }
 }
 .door {
   position: fixed;
@@ -3827,5 +3833,136 @@ html.has-cursor .cursor {
      so lines don't touch. */
   .t-display {
     line-height: 1.02;
+  }
+}
+
+/* ================================================================
+   ENTRANCE ROOM, SCROLL-LINKED IN THE BROWSER
+   Where the browser supports scroll-driven animations (Chrome/Android,
+   Safari 26+), the walk is tied straight to the scroll position and the
+   room's transform runs on the compositor: it moves in the same frame as
+   the finger, with no JavaScript in between. Elsewhere HeroEffects keeps
+   driving --p as before.
+   ================================================================ */
+@supports (animation-timeline: view()) {
+  html.js .hero-track {
+    view-timeline: --hero block;
+  }
+  html.js .hero-stage {
+    animation: hero-ink linear both;
+    animation-timeline: --hero;
+    animation-range: contain 0% contain 100%;
+  }
+  html.js .room {
+    animation: hero-walk linear both;
+    animation-timeline: --hero;
+    animation-range: contain 0% contain 100%;
+    will-change: transform;
+  }
+  html.js .room-veil {
+    animation: hero-veil linear both;
+    animation-timeline: --hero;
+    animation-range: contain 0% contain 100%;
+  }
+  html.js .hero-copy {
+    animation: hero-copy linear both;
+    animation-timeline: --hero;
+    animation-range: contain 0% contain 100%;
+  }
+  html.js .hero-commission {
+    animation: hero-commission linear both;
+    animation-timeline: --hero;
+    animation-range: contain 0% contain 100%;
+  }
+}
+@keyframes hero-walk {
+  from {
+    transform: translateZ(0);
+  }
+  to {
+    transform: translateZ(1950px);
+  }
+}
+@keyframes hero-ink {
+  from {
+    --ink: 0;
+  }
+  to {
+    --ink: 1;
+  }
+}
+@keyframes hero-veil {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+@keyframes hero-copy {
+  0%,
+  8% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  24%,
+  100% {
+    opacity: 0;
+    translate: 0 -2rem;
+  }
+}
+@keyframes hero-commission {
+  0%,
+  86% {
+    opacity: 0;
+  }
+  96%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* ---------- Phones: the door and the room, lighter ---------- */
+@media (max-width: 767px), (pointer: coarse) {
+  /* Blend modes over moving 3D force the whole screen to be recomposited
+     every frame. Plain grain at low opacity looks the same on a phone. */
+  .grain::after {
+    mix-blend-mode: normal;
+    opacity: 0.05;
+  }
+  .beam {
+    filter: none;
+    opacity: 0.6;
+  }
+  /* No zoom-settle behind the door: scaling the whole 3D room is the most
+     expensive thing on the page, and it ran exactly while the leaves swung. */
+  html.door-active .viewport3d {
+    transform: none;
+  }
+  .viewport3d {
+    transition: none;
+  }
+  /* The leaves get their own layers before they move. */
+  .leaf {
+    will-change: transform;
+  }
+  .door {
+    touch-action: none;
+  }
+  @keyframes resolve {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.js .hero-stage,
+  html.js .room,
+  html.js .room-veil,
+  html.js .hero-copy,
+  html.js .hero-commission {
+    animation: none;
   }
 }

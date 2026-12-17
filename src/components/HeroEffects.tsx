@@ -26,6 +26,12 @@ export function HeroEffects({ stageId }: { stageId: string }) {
       return;
     }
 
+    // Browsers with scroll-driven animations run the walk in CSS (see
+    // "ENTRANCE ROOM, SCROLL-LINKED" in globals.css). Here we only flag the
+    // end of the room so the commission link becomes clickable, and never
+    // touch --p, which would restyle the whole room every frame.
+    const native = typeof CSS !== "undefined" && CSS.supports("animation-timeline: view()");
+
     // Layout is measured once (and on real resizes), not on every frame.
     // Phones change innerHeight as the address bar slides, so only re-measure
     // when the width changes.
@@ -45,6 +51,11 @@ export function HeroEffects({ stageId }: { stageId: string }) {
     const write = () => {
       raf = 0;
       const goal = Math.min(1, Math.max(0, (window.scrollY - top) / run));
+      if (native) {
+        const e = String(goal > 0.9);
+        if (e !== end) stage.dataset.end = end = e;
+        return;
+      }
       let p = shown < 0 ? goal : shown + (goal - shown) * 0.14;
       if (Math.abs(goal - p) < 0.0005) p = goal;
       if (p !== shown) {
