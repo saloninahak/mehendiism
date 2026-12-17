@@ -26,26 +26,61 @@ export function HeroEffects({ stageId }: { stageId: string }) {
       return;
     }
 
+    // Layout is measured once (and on real resizes), not on every frame.
+    // Phones change innerHeight as the address bar slides, so only re-measure
+    // when the width changes.
+    let vw = window.innerWidth;
+    let top = 0;
+    let run = 1;
+    const measure = () => {
+      top = track.getBoundingClientRect().top + window.scrollY;
+      run = Math.max(1, track.offsetHeight - window.innerHeight);
+    };
+    measure();
+
+    // The walk eases toward the scroll position, so it glides rather than steps.
+    let shown = -1;
+    let end = "";
     let raf = 0;
     const write = () => {
       raf = 0;
-      const run = track.offsetHeight - window.innerHeight;
-      const y = window.scrollY - track.offsetTop;
-      const p = Math.min(1, Math.max(0, y / run));
-      stage.style.setProperty("--p", p.toFixed(4));
-      stage.style.setProperty("--ink", p.toFixed(4));
-      stage.dataset.end = String(p > 0.9);
+      const goal = Math.min(1, Math.max(0, (window.scrollY - top) / run));
+      let p = shown < 0 ? goal : shown + (goal - shown) * 0.14;
+      if (Math.abs(goal - p) < 0.0005) p = goal;
+      if (p !== shown) {
+        shown = p;
+        const v = p.toFixed(4);
+        stage.style.setProperty("--p", v);
+        stage.style.setProperty("--ink", v);
+        const e = String(p > 0.9);
+        if (e !== end) stage.dataset.end = end = e;
+      }
+      if (p !== goal) raf = requestAnimationFrame(write);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(write);
     };
+    const onResize = () => {
+      if (window.innerWidth !== vw) {
+        vw = window.innerWidth;
+        measure();
+      }
+      onScroll();
+    };
     write();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    window.addEventListener("resize", onResize);
+    // Fonts and images can shift the track after first paint.
+    const ro = new ResizeObserver(() => {
+      measure();
+      onScroll();
+    });
+    ro.observe(track);
     return () => {
       cancelAnimationFrame(raf);
+      ro.disconnect();
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", onResize);
     };
   }, [stageId]);
 

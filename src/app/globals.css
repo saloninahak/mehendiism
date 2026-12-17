@@ -185,7 +185,16 @@ html[data-nav-bare] .site-nav::after {
   border: 1px solid currentColor;
   transition:
     background-color var(--dur-stroke) var(--ease-brush),
-    color var(--dur-stroke) var(--ease-brush);
+    color var(--dur-stroke) var(--ease-brush),
+    opacity var(--dur-stroke) var(--ease-brush);
+}
+/* Phones: one "Book your date" at a time. When the floating one is up, the
+   nav's steps back. */
+@media (max-width: 767px) {
+  html[data-cta="on"] .nav-pill {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 .nav-pill:hover {
   background: currentColor;
@@ -858,17 +867,16 @@ html.door-active .viewport3d {
 
 html.js [data-reveal] {
   opacity: 0;
-  translate: 0 28px;
-  filter: blur(6px);
+  translate: 0 22px;
+  /* Opacity and translate only: both run on the compositor, so reveals
+     stay smooth while the page is still scrolling. */
   transition:
     opacity var(--dur-bloom) var(--ease-ink) var(--d, 0ms),
-    translate var(--dur-stain) var(--ease-ink) var(--d, 0ms),
-    filter var(--dur-bloom) var(--ease-ink) var(--d, 0ms);
+    translate var(--dur-stain) var(--ease-brush) var(--d, 0ms);
 }
 html.js [data-reveal].is-in {
   opacity: 1;
   translate: 0 0;
-  filter: none;
 }
 
 .btn-maroon {
@@ -1660,9 +1668,8 @@ html.js [data-reveal].is-in {
   rotate: var(--tilt);
   transition:
     rotate var(--dur-bloom) var(--ease-brush),
-    translate var(--dur-bloom) var(--ease-brush),
-    opacity var(--dur-bloom) var(--ease-ink),
-    filter var(--dur-bloom) var(--ease-ink);
+    translate var(--dur-bloom) var(--ease-brush) var(--d, 0ms),
+    opacity var(--dur-bloom) var(--ease-ink) var(--d, 0ms);
 }
 .sheet:nth-child(2) {
   --d: 90ms;
@@ -1678,6 +1685,7 @@ html.js [data-reveal].is-in {
 .sheet:hover {
   rotate: 0deg;
   translate: 0 -6px;
+  transition-delay: 0ms;
 }
 .sheet-tape {
   position: absolute;
@@ -3762,5 +3770,62 @@ html.has-cursor .cursor {
   .lamp-can {
     width: 18px;
     height: 24px;
+  }
+}
+
+/* ================================================================
+   PHONES: same rooms, lighter to paint
+   Full-size noise textures, blurred beams and backdrop blur cost the
+   most on a phone GPU while scrolling. Swap them for cheaper versions
+   that look almost the same at this size.
+   ================================================================ */
+@media (max-width: 767px), (pointer: coarse) {
+  :root {
+    /* Small tiles of fine noise: cheap to raster once, no visible seams at
+       this grain, and the mottling comes from the gradients underneath. */
+    --plaster: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='.5' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .36  0 0 0 0 .27  0 0 0 0 .21  .16 0 0 0 -.04'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>");
+    --plaster-dark: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='.5' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .38  0 0 0 0 .32  .1 0 0 0 -.02'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>");
+    --wood: repeating-linear-gradient(
+      178deg,
+      rgba(0, 0, 0, 0) 0 7px,
+      rgba(0, 0, 0, 0.12) 7px 9px,
+      rgba(0, 0, 0, 0) 9px 19px,
+      rgba(255, 220, 180, 0.03) 19px 21px
+    );
+  }
+  /* The beam's mask already fades its edges; the blur on top is a luxury. */
+  .lamp-beam,
+  .room-everyday .doorway-light {
+    filter: none;
+    opacity: 0.7;
+  }
+  [class*="-beam"] {
+    filter: none;
+  }
+  .vr-back {
+    backdrop-filter: none;
+    background: rgba(26, 16, 13, 0.88);
+  }
+  /* Keep pinned stages on their own layer so the page scrolls past them
+     without repainting what is inside. */
+  .stain-stage,
+  .vr-wall {
+    transform: translateZ(0);
+  }
+  /* Momentum scrolling on the swipe rail, and no rubber-band of the page
+     while the rail is being swiped sideways. */
+  .walk-rail {
+    overscroll-behavior-x: contain;
+  }
+}
+@media (max-width: 767px) {
+  /* The rail is a plain swipe row here, not a moving layer. */
+  .walk-rail {
+    will-change: auto;
+  }
+  /* Headlines wrap to four lines here; give descenders and italics room
+     so lines don't touch. */
+  .t-display {
+    line-height: 1.02;
   }
 }

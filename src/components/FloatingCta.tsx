@@ -8,18 +8,35 @@ export function FloatingCta() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    // Hidden at the Front Desk: the form is already the booking, and the pill
-    // would sit on top of its fields.
+    // Hidden at the Front Desk (the form is already the booking) and over the
+    // drawing paper (the pill would sit on the sheet someone is drawing on).
     const desk = document.getElementById("enquire");
-    const onScroll = () => {
-      const vh = window.innerHeight;
-      const r = desk?.getBoundingClientRect();
-      const atDesk = r ? r.top < vh * 0.85 && r.bottom > vh * 0.15 : false;
-      setShow(window.scrollY > vh * 1.8 && !atDesk);
+    const sheet = document.querySelector(".draw-sheet");
+    const covers = (el: Element | null | undefined, vh: number) => {
+      const r = el?.getBoundingClientRect();
+      return r ? r.top < vh * 0.85 && r.bottom > vh * 0.15 : false;
     };
-    onScroll();
+    let raf = 0;
+    let last: boolean | null = null;
+    const check = () => {
+      raf = 0;
+      const vh = window.innerHeight;
+      const next = window.scrollY > vh * 1.8 && !covers(desk, vh) && !covers(sheet, vh);
+      if (next === last) return;
+      last = next;
+      setShow(next);
+      // Lets the nav drop its own "Book your date" on phones while this one shows.
+      document.documentElement.dataset.cta = next ? "on" : "off";
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(check);
+    };
+    check();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   return (
